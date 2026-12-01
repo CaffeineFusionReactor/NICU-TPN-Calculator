@@ -74,7 +74,7 @@ ul.ref{margin:6px 0;padding-left:18px} ul.ref li{margin:3px 0}
 <section class="card">
   <h2><span class="num">1</span>Patient</h2>
   <div class="grid" style="margin-top:10px">
-    <div><label for="wt">Current weight (kg)</label><input id="wt" type="number" step="0.01" min="0" value="1.5"></div>
+    <div><label for="wt">Current weight (kg)</label><input id="wt" type="number" step="0.01" min="0" value="" placeholder="0"></div>
     <div><label for="group">Group</label>
       <select id="group"><option value="preterm">Preterm</option><option value="term">Term</option><option value="cardiac">Cardiac problem</option></select></div>
     <div><label for="line">IV access</label>
@@ -88,8 +88,8 @@ ul.ref{margin:6px 0;padding-left:18px} ul.ref li{margin:3px 0}
   <h2><span class="num">2</span>Total Fluid Intake (TFI)</h2>
   <p class="sub">TFI = IV + diet + medications &nbsp;→&nbsp; IV = TFI − (diet + meds)</p>
   <div class="grid">
-    <div><label for="tfi">TFI (mL/kg/d)</label><input id="tfi" type="number" step="1" value="120"><div class="hint" id="tfiHint"></div></div>
-    <div><label for="meds">Medications (mL/day)</label><input id="meds" type="number" step="0.1" value="0"></div>
+    <div><label for="tfi">TFI (mL/kg/d)</label><input id="tfi" type="number" step="1" value="" placeholder="0"><div class="hint" id="tfiHint"></div></div>
+    <div><label for="meds">Medications (mL/day)</label><input id="meds" type="number" step="0.1" value="" placeholder="0"></div>
   </div>
   <h3>Diet</h3>
   <div class="grid">
@@ -100,9 +100,9 @@ ul.ref{margin:6px 0;padding-left:18px} ul.ref li{margin:3px 0}
         <option value="1">Pediasure (1 kcal/mL)</option>
         <option value="1.5">Infatrini (1.5 kcal/mL)</option>
       </select></div>
-    <div><label for="mlMeal">mL per meal</label><input id="mlMeal" type="number" step="0.5" value="5"></div>
-    <div><label for="meals">Meals per day</label><input id="meals" type="number" step="1" value="8"><div class="hint">q3h = 8 · q2h = 12</div></div>
-    <div><label for="duocal">Duocal (g/day)</label><input id="duocal" type="number" step="0.1" value="0"></div>
+    <div><label for="mlMeal">mL per meal</label><input id="mlMeal" type="number" step="0.5" value="" placeholder="0"></div>
+    <div><label for="meals">Meals per day</label><input id="meals" type="number" step="1" value="" placeholder="0"><div class="hint">q3h = 8 · q2h = 12</div></div>
+    <div><label for="duocal">Duocal (g/day)</label><input id="duocal" type="number" step="0.1" value="" placeholder="0"></div>
   </div>
   <div class="res" id="resFluid"></div>
 </section>
@@ -113,24 +113,26 @@ ul.ref{margin:6px 0;padding-left:18px} ul.ref li{margin:3px 0}
   <p class="sub">IV1 = IV − IV2 (lipids, section 4)</p>
   <h3>Electrolytes</h3>
   <div class="grid">
-    <div><label for="na">Na⁺ (mEq/kg/d)</label><input id="na" type="number" step="0.5" value="3"><div class="hint">3–5</div></div>
-    <div><label for="k">K⁺ (mEq/kg/d)</label><input id="k" type="number" step="0.5" value="2"><div class="hint">1–3</div></div>
-    <div><label for="ca">Ca²⁺ (mg/kg/d)</label><input id="ca" type="number" step="1" value="40"><div class="hint">20–50</div></div>
-    <div><label for="ph">Phos – NaPO₄ (mmol/kg/d)</label><input id="ph" type="number" step="0.1" value="1"><div class="hint">≈1</div></div>
-    <div><label for="mg">MgSO₄ (mg/kg/d)</label><input id="mg" type="number" step="1" value="30"><div class="hint">20–40</div></div>
+    <div><label for="na">Na⁺ (mEq/kg/d)</label><input id="na" type="number" step="0.5" value="" placeholder="0"><div class="hint">3–5 · total Na target. If phosphorus is given, Na from NaPO₄ is subtracted — use the adjusted NaCl below as the final value.</div></div>
+    <div><label for="k">K⁺ (mEq/kg/d)</label><input id="k" type="number" step="0.5" value="" placeholder="0"><div class="hint">1–3</div></div>
+    <div><label for="caph">Today give (never both)</label>
+      <select id="caph"><option value="ca">Calcium</option><option value="ph">Phosphorus</option></select><div class="hint">Alternate daily — chelation</div></div>
+    <div id="caBox"><label for="ca">Ca²⁺ (mg/kg/d)</label><input id="ca" type="number" step="1" value="" placeholder="0"><div class="hint">20–50</div></div>
+    <div id="phBox" hidden><label for="ph">Phos – NaPO₄ (mmol/kg/d)</label><input id="ph" type="number" step="0.1" value="" placeholder="0"><div class="hint">≈1</div></div>
+    <div><label for="mg">MgSO₄ (mg/kg/d)</label><input id="mg" type="number" step="1" value="" placeholder="0"><div class="hint">20–40</div></div>
   </div>
   <div class="res" id="resElec"></div>
 
   <h3>Amino acids &amp; trace elements</h3>
   <div class="grid">
-    <div><label for="aa">Amino acids (g/kg/d)</label><input id="aa" type="number" step="0.5" value="3"><div class="hint">1–5</div></div>
-    <div><label for="trace">Peditrace (mL/kg/d)</label><input id="trace" type="number" step="0.1" value="1"><div class="hint">1 mL/kg/d</div></div>
+    <div><label for="aa">Amino acids (g/kg/d)</label><input id="aa" type="number" step="0.5" value="" placeholder="0"><div class="hint">1–5</div></div>
+    <div><label for="trace">Peditrace (mL/kg/d)</label><input id="trace" type="number" step="0.1" value="" placeholder="0"><div class="hint">1 mL/kg/d</div></div>
   </div>
   <div class="res" id="resAA"></div>
 
   <h3>Dextrose &amp; GIR</h3>
   <div class="grid">
-    <div><label for="gir">Target GIR (mg/kg/min)</label><input id="gir" type="number" step="0.5" value="6"><div class="hint">Start 4–6, ↑ 1–2 per day</div></div>
+    <div><label for="gir">Target GIR (mg/kg/min)</label><input id="gir" type="number" step="0.5" value="" placeholder="0"><div class="hint">Start 4–6, ↑ 1–2 per day</div></div>
     <div><label for="hi">High-concentration dextrose</label>
       <select id="hi"><option value="30">D30%</option><option value="33">D33%</option></select></div>
   </div>
@@ -146,25 +148,21 @@ ul.ref{margin:6px 0;padding-left:18px} ul.ref li{margin:3px 0}
       <select id="lipMode"><option value="manual">I'll enter rate &amp; mL</option><option value="calc">Calculate from g/kg/d</option></select></div>
   </div>
   <div class="grid" id="lipManual" style="margin-top:12px">
-    <div><label for="lipRateIn">Lipid rate (mL/h)</label><input id="lipRateIn" type="number" step="0.01" value="0.5"></div>
-    <div><label for="smofMl">Smoflipid total (mL/d)</label><input id="smofMl" type="number" step="0.01" value="10.5"></div>
-    <div><label for="vitMlIn">Vitalipid total (mL/d)</label><input id="vitMlIn" type="number" step="0.01" value="1.5"></div>
+    <div><label for="lipRateIn">Lipid rate (mL/h)</label><input id="lipRateIn" type="number" step="0.01" value="" placeholder="0"></div>
+    <div><label for="smofMl">Smoflipid total (mL/d)</label><input id="smofMl" type="number" step="0.01" value="" placeholder="0"></div>
+    <div><label for="vitMlIn">Vitalipid total (mL/d)</label><input id="vitMlIn" type="number" step="0.01" value="" placeholder="0"></div>
   </div>
   <div class="grid" id="lipCalc" style="margin-top:12px" hidden>
-    <div><label for="lip">Smoflipid 20% (g/kg/d)</label><input id="lip" type="number" step="0.5" value="2"><div class="hint">1–5</div></div>
-    <div><label for="vit">Vitalipid (mL/kg/d)</label><input id="vit" type="number" step="0.1" value="1"><div class="hint">1 mL/kg/d</div></div>
+    <div><label for="lip">Smoflipid 20% (g/kg/d)</label><input id="lip" type="number" step="0.5" value="" placeholder="0"><div class="hint">1–5</div></div>
+    <div><label for="vit">Vitalipid (mL/kg/d)</label><input id="vit" type="number" step="0.1" value="" placeholder="0"><div class="hint">1 mL/kg/d</div></div>
   </div>
   <div class="res" id="resLip"></div>
 </section>
 
 <!-- 5 RATES -->
 <section class="card">
-  <h2><span class="num">5</span>Rates &amp; summary</h2>
+  <h2><span class="num">5</span>Rates</h2>
   <div class="res" id="resRate"></div>
-  <div class="row noprint">
-    <button id="copyBtn">Copy order summary</button>
-    <button class="ghost" onclick="window.print()">Print</button>
-  </div>
 </section>
 
 <!-- 6 TCI -->
@@ -172,6 +170,9 @@ ul.ref{margin:6px 0;padding-left:18px} ul.ref li{margin:3px 0}
   <h2><span class="num">6</span>Total Caloric Intake (TCI)</h2>
   <p class="sub">TCI = diet + glucose × 4 + lipids × 9 + AA × 4 (kcal/kg/d)</p>
   <div class="res" id="resTci"></div>
+  <div class="row noprint">
+    <button id="copyBtn">Copy order summary</button>
+  </div>
 </section>
 
 <!-- 7 VITAMINS -->
@@ -179,7 +180,7 @@ ul.ref{margin:6px 0;padding-left:18px} ul.ref li{margin:3px 0}
   <h2><span class="num">7</span>Vitamins &amp; supplements</h2>
   <p class="sub">PO vitamins start when diet reaches 60 mL/kg/d</p>
   <div class="grid">
-    <div><label for="fe">Pediafer dose (mg/kg/d)</label><input id="fe" type="number" step="0.5" value="3"><div class="hint">2–4 (prophylaxis)</div></div>
+    <div><label for="fe">Pediafer dose (mg/kg/d)</label><input id="fe" type="number" step="0.5" value="" placeholder="0"><div class="hint">2–4 (prophylaxis)</div></div>
   </div>
   <div class="res" id="resVit"></div>
 </section>
@@ -191,7 +192,7 @@ ul.ref{margin:6px 0;padding-left:18px} ul.ref li{margin:3px 0}
     <ul class="ref">
       <li><b>TFI:</b> term 60–80, preterm 80–100 mL/kg/d; ↑ 10–20 mL/kg/d daily; max ~140–160 mL/kg/d</li>
       <li><b>Max dextrose:</b> peripheral 10–12% · peripheral UV 15–17% · central (UV/PICC) 20–25%</li>
-      <li><b>Ca &amp; Phos:</b> alternate (chelation)</li>
+      <li><b>Ca &amp; Phos:</b> never both on the same day — alternate (chelation)</li>
       <li><b>Calorie targets:</b> preterm 120, term 100, cardiac 140–150 kcal/kg/d (BMR 100)</li>
       <li><b>kcal:</b> glucose 4/g · lipids 9/g · AA 4/g · Duocal 5/g · BM 0.67/mL · Pre-Nursie 0.81/mL · Pediasure 1/mL · Infatrini 1.5/mL</li>
     </ul>
@@ -235,7 +236,7 @@ function saveSettings(){
   const o = {}; for (const k in DEF) o[k] = n(k);
   try { localStorage.setItem("nicuSettings", JSON.stringify(o)); } catch(e){}
 }
-function flag(id, lo, hi){ const v = n(id); $(id).classList.toggle("warn", v < lo || v > hi); }
+function flag(id, lo, hi){ const v = n(id); $(id).classList.toggle("warn", $(id).value !== "" && (v < lo || v > hi)); }
 // one result line with its formula underneath
 function item(label, value, formula, total=false){
   return `<div class="item${total ? " total" : ""}"><div class="top"><span class="lbl">${label}</span><span class="val">${value}</span></div>${formula ? `<div class="fx">${formula}</div>` : ""}</div>`;
@@ -303,19 +304,24 @@ function calc(){
   const iv1 = iv - iv2;
   const picc = $("picc").checked, hep = iv1 * S.s_hep;
   // electrolytes
-  const phMmol = n("ph") * w, phMl = phMmol / S.s_ph, naFromPh = phMl * S.s_phna;
+  const caph = $("caph").value;
+  $("caBox").hidden = caph !== "ca"; $("phBox").hidden = caph !== "ph";
+  const caIn = caph === "ca" ? n("ca") : 0, phIn = caph === "ph" ? n("ph") : 0;
+  const phMmol = phIn * w, phMl = phMmol / S.s_ph, naFromPh = phMl * S.s_phna;
   const naTot = n("na") * w, naclMeq = Math.max(0, naTot - naFromPh), naclMl = naclMeq / S.s_nacl;
-  const kMl = n("k") * w / S.s_kcl, caMl = n("ca") * w / S.s_ca, mgMl = n("mg") * w / S.s_mg;
+  const kMl = n("k") * w / S.s_kcl, caMl = caIn * w / S.s_ca, mgMl = n("mg") * w / S.s_mg;
   const elec = naclMl + kMl + caMl + phMl + mgMl;
   $("resElec").innerHTML =
-      item("NaPO₄", `${f(phMl,2)} mL`, `Phos × weight ÷ ${S.s_ph} = ${n("ph")} × ${w} ÷ ${S.s_ph}`)
-    + item("Na from NaPO₄", `${f(naFromPh,2)} mEq`, `NaPO₄ mL × ${S.s_phna} = ${f(phMl,2)} × ${S.s_phna}`)
-    + item("NaCl", `${f(naclMl,2)} mL`, `(Na × weight − Na from phos) ÷ ${S.s_nacl} = (${n("na")} × ${w} − ${f(naFromPh,2)}) ÷ ${S.s_nacl}`)
+      (caph === "ph"
+        ? item("NaPO₄", `${f(phMl)} mL`, `Phos × weight ÷ ${S.s_ph} = ${f(phIn)} × ${w} ÷ ${S.s_ph}`)
+        + item("Na from NaPO₄", `${f(naFromPh)} mEq`, `NaPO₄ mL × ${S.s_phna} = ${f(phMl)} × ${S.s_phna}`)
+        + item("NaCl — adjusted for phosphorus", `${f(naclMl)} mL`, `(Na × weight − Na from NaPO₄) ÷ ${S.s_nacl} = (${f(n("na"))} × ${w} − ${f(naFromPh)}) ÷ ${S.s_nacl}`)
+        + alertBox("warn", `Phosphorus given → Na adjusted: ${f(naFromPh)} mEq Na comes from NaPO₄. Type the final NaCl as <b>${f(naclMl)} mL</b>, not the unadjusted ${f(naTot / S.s_nacl)} mL.`)
+        : item("NaCl", `${f(naclMl)} mL`, `Na × weight ÷ ${S.s_nacl} = ${f(n("na"))} × ${w} ÷ ${S.s_nacl}`))
     + item("KCl", `${f(kMl,2)} mL`, `K × weight ÷ ${S.s_kcl} = ${n("k")} × ${w} ÷ ${S.s_kcl}`)
-    + item("Ca gluconate", `${f(caMl,2)} mL`, `Ca × weight ÷ ${S.s_ca} = ${n("ca")} × ${w} ÷ ${S.s_ca}`)
+    + (caph === "ca" ? item("Ca gluconate", `${f(caMl)} mL`, `Ca × weight ÷ ${S.s_ca} = ${f(caIn)} × ${w} ÷ ${S.s_ca}`) : "")
     + item("MgSO₄", `${f(mgMl,2)} mL`, `Mg × weight ÷ ${S.s_mg} = ${n("mg")} × ${w} ÷ ${S.s_mg}`)
-    + item("Electrolytes total", `${f(elec,2)} mL`, `NaCl + KCl + Ca + NaPO₄ + MgSO₄`, true)
-    + (n("ca") > 0 && n("ph") > 0 ? alertBox("warn","Ca &amp; Phos: alternate (risk of chelation).") : "")
+    + item("Electrolytes total", `${f(elec,2)} mL`, caph === "ca" ? `NaCl + KCl + Ca gluconate + MgSO₄` : `NaCl + KCl + NaPO₄ + MgSO₄`, true)
     + (naTot < naFromPh ? alertBox("warn",`NaPO₄ already gives ${f(naFromPh)} mEq Na — more than the Na target; NaCl set to 0.`) : "");
 
   // AA & trace
@@ -394,10 +400,10 @@ TFI ${tfi} mL/kg/d = ${f(tfiTot)} mL/d | Diet ${mlMeal} mL × ${meals} = ${f(die
 IV = ${f(iv)} mL/d
 IV1 (${f(iv1)} mL/d → ${f(iv1Rate,2)} mL/h):
   D${hiPct}% ${f(x)} mL + D10% ${f(y)} mL (GIR ${f(girAct)}, conc ${f(conc)}%)
-  NaCl ${f(naclMl,2)} | KCl ${f(kMl,2)} | Ca gluc ${f(caMl,2)} | NaPO4 ${f(phMl,2)} | MgSO4 ${f(mgMl,2)} mL
+  NaCl ${f(naclMl)}${caph === "ph" ? " (adjusted for phos)" : ""} | KCl ${f(kMl)} | ${caph === "ca" ? `Ca gluc ${f(caMl)}` : `NaPO4 ${f(phMl)}`} | MgSO4 ${f(mgMl)} mL
   AA ${S.s_aa}% ${f(aaMl)} mL | Peditrace ${f(traceMl)} mL${picc ? ` | Heparin ${f(hep)} IU` : ""}
 IV2 (${f(iv2)} mL/d → ${f(iv2Rate)} mL/h): Smoflipid ${f(lipMl)} mL (${f(lipGkg)} g/kg/d) + Vitalipid ${f(vitMl)} mL
-TCI ${f(tci)} kcal/kg/d`;
+TCI ${f(tci)} kcal/kg/d (diet ${f(kDiet)}${n("duocal") ? ` + Duocal ${f(kDuo)}` : ""} + glucose ${f(kGlu)} + lipids ${f(kLip)} + AA ${f(kAA)}) — target ${tStr}`;
 }
 
 document.querySelectorAll("input,select").forEach(el => el.addEventListener("input", () => {

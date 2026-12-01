@@ -1,0 +1,416 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>NICU TPN Calculator</title>
+<style>
+:root{
+  --bg:#f4f6f9; --card:#ffffff; --ink:#1b2430; --muted:#5d6b7c; --line:#dde3ea;
+  --accent:#8e1f4a; --accent-soft:#f8e8ee; --ok:#1e8a5a; --ok-soft:#e5f5ed;
+  --warn:#b45309; --warn-soft:#fdf1e2; --bad:#c0362c; --bad-soft:#fbe9e7;
+  --iv1:#8e1f4a; --iv2:#c27c0e;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#11161d; --card:#1a212b; --ink:#e6ebf1; --muted:#9aa7b7; --line:#2b3542;
+    --accent:#e0779f; --accent-soft:#3a1a27; --ok:#4cc28b; --ok-soft:#173327;
+    --warn:#f0a54a; --warn-soft:#3a2a15; --bad:#ff7b70; --bad-soft:#3c1c1a;
+    --iv1:#e0779f; --iv2:#f0b44a;
+  }
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif}
+header{padding:20px 16px 8px;max-width:880px;margin:0 auto}
+h1{margin:0;font-size:1.45rem}
+header p{margin:4px 0 0;color:var(--muted);font-size:.9rem}
+main{max-width:880px;margin:0 auto;padding:8px 16px 60px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px;margin:14px 0}
+.card.iv1{border-left:4px solid var(--iv1)}
+.card.iv2{border-left:4px solid var(--iv2)}
+.card h2{margin:0 0 4px;font-size:1.05rem;display:flex;gap:8px;align-items:center}
+.card .sub{color:var(--muted);font-size:.85rem;margin:0 0 12px}
+h3{font-size:.85rem;text-transform:uppercase;letter-spacing:.04em;color:var(--muted);margin:16px 0 8px}
+.num{display:inline-grid;place-items:center;width:24px;height:24px;border-radius:50%;background:var(--accent);color:#fff;font-size:.8rem;flex:none}
+.iv1 .num{background:var(--iv1)} .iv2 .num{background:var(--iv2)}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px}
+label{display:block;font-size:.82rem;color:var(--muted);margin-bottom:4px}
+input,select{width:100%;padding:9px 10px;border:1px solid var(--line);border-radius:9px;background:var(--bg);color:var(--ink);font-size:1rem}
+input:focus,select:focus{outline:2px solid var(--accent);border-color:transparent}
+.hint{font-size:.75rem;color:var(--muted);margin-top:3px}
+input.warn{border-color:var(--warn);background:var(--warn-soft)}
+.res{margin-top:12px}
+.item{padding:9px 0;border-bottom:1px solid var(--line)}
+.item:last-child{border-bottom:0}
+.item .top{display:flex;justify-content:space-between;gap:10px;align-items:baseline}
+.item .lbl{font-size:.92rem}
+.item .val{font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap}
+.item.total .lbl,.item.total .val{font-size:1.05rem}
+.item.total{background:var(--accent-soft);border-radius:10px;padding:10px 12px;border:0;margin-top:6px}
+.fx{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:.76rem;color:var(--muted);margin-top:3px;overflow-wrap:anywhere}
+.alert{border-radius:10px;padding:9px 12px;margin-top:8px;font-size:.88rem}
+.alert.ok{background:var(--ok-soft);color:var(--ok)}
+.alert.warn{background:var(--warn-soft);color:var(--warn)}
+.alert.bad{background:var(--bad-soft);color:var(--bad)}
+.check{display:flex;gap:8px;align-items:center;font-size:.9rem;color:var(--ink);margin-top:10px}
+.check input{width:auto}
+details summary{cursor:pointer;font-weight:600}
+button{background:var(--accent);color:var(--card);border:0;border-radius:10px;padding:10px 16px;font-size:.95rem;font-weight:600;cursor:pointer}
+button.ghost{background:transparent;color:var(--accent);border:1px solid var(--accent)}
+.row{display:flex;gap:10px;flex-wrap:wrap;margin-top:12px}
+.disc{font-size:.78rem;color:var(--muted);text-align:center;margin-top:24px}
+ul.ref{margin:6px 0;padding-left:18px} ul.ref li{margin:3px 0}
+@media print{.noprint{display:none}body{background:#fff}.card{break-inside:avoid}}
+</style>
+</head>
+<body>
+<header>
+  <h1>NICU TPN Calculator</h1>
+  <p>TFI · Diet · IV1 (dextrose, electrolytes, AA) · IV2 (lipids) · TCI · Vitamins<br><span style="font-size:.8rem">Developed by Batoul Hariri through Claude</span></p>
+</header>
+<main>
+
+<!-- 1 PATIENT -->
+<section class="card">
+  <h2><span class="num">1</span>Patient</h2>
+  <div class="grid" style="margin-top:10px">
+    <div><label for="wt">Current weight (kg)</label><input id="wt" type="number" step="0.01" min="0" value="1.5"></div>
+    <div><label for="group">Group</label>
+      <select id="group"><option value="preterm">Preterm</option><option value="term">Term</option><option value="cardiac">Cardiac problem</option></select></div>
+    <div><label for="line">IV access</label>
+      <select id="line"><option value="periph">Peripheral line</option><option value="puv">Peripheral UV</option><option value="central">Central (UV or PICC)</option></select></div>
+  </div>
+  <label class="check"><input type="checkbox" id="picc"> PICC line (add heparin to IV1)</label>
+</section>
+
+<!-- 2 TFI -->
+<section class="card">
+  <h2><span class="num">2</span>Total Fluid Intake (TFI)</h2>
+  <p class="sub">TFI = IV + diet + medications &nbsp;→&nbsp; IV = TFI − (diet + meds)</p>
+  <div class="grid">
+    <div><label for="tfi">TFI (mL/kg/d)</label><input id="tfi" type="number" step="1" value="120"><div class="hint" id="tfiHint"></div></div>
+    <div><label for="meds">Medications (mL/day)</label><input id="meds" type="number" step="0.1" value="0"></div>
+  </div>
+  <h3>Diet</h3>
+  <div class="grid">
+    <div><label for="milk">Milk type</label>
+      <select id="milk">
+        <option value="0.67">Breast milk (0.67 kcal/mL)</option>
+        <option value="0.81">Pre-Nursie (0.81 kcal/mL)</option>
+        <option value="1">Pediasure (1 kcal/mL)</option>
+        <option value="1.5">Infatrini (1.5 kcal/mL)</option>
+      </select></div>
+    <div><label for="mlMeal">mL per meal</label><input id="mlMeal" type="number" step="0.5" value="5"></div>
+    <div><label for="meals">Meals per day</label><input id="meals" type="number" step="1" value="8"><div class="hint">q3h = 8 · q2h = 12</div></div>
+    <div><label for="duocal">Duocal (g/day)</label><input id="duocal" type="number" step="0.1" value="0"></div>
+  </div>
+  <div class="res" id="resFluid"></div>
+</section>
+
+<!-- 3 IV1 -->
+<section class="card iv1">
+  <h2><span class="num">3</span>IV1 — Dextrose, electrolytes, amino acids</h2>
+  <p class="sub">IV1 = IV − IV2 (lipids, section 4)</p>
+  <h3>Electrolytes</h3>
+  <div class="grid">
+    <div><label for="na">Na⁺ (mEq/kg/d)</label><input id="na" type="number" step="0.5" value="3"><div class="hint">3–5</div></div>
+    <div><label for="k">K⁺ (mEq/kg/d)</label><input id="k" type="number" step="0.5" value="2"><div class="hint">1–3</div></div>
+    <div><label for="ca">Ca²⁺ (mg/kg/d)</label><input id="ca" type="number" step="1" value="40"><div class="hint">20–50</div></div>
+    <div><label for="ph">Phos – NaPO₄ (mmol/kg/d)</label><input id="ph" type="number" step="0.1" value="1"><div class="hint">≈1</div></div>
+    <div><label for="mg">MgSO₄ (mg/kg/d)</label><input id="mg" type="number" step="1" value="30"><div class="hint">20–40</div></div>
+  </div>
+  <div class="res" id="resElec"></div>
+
+  <h3>Amino acids &amp; trace elements</h3>
+  <div class="grid">
+    <div><label for="aa">Amino acids (g/kg/d)</label><input id="aa" type="number" step="0.5" value="3"><div class="hint">1–5</div></div>
+    <div><label for="trace">Peditrace (mL/kg/d)</label><input id="trace" type="number" step="0.1" value="1"><div class="hint">1 mL/kg/d</div></div>
+  </div>
+  <div class="res" id="resAA"></div>
+
+  <h3>Dextrose &amp; GIR</h3>
+  <div class="grid">
+    <div><label for="gir">Target GIR (mg/kg/min)</label><input id="gir" type="number" step="0.5" value="6"><div class="hint">Start 4–6, ↑ 1–2 per day</div></div>
+    <div><label for="hi">High-concentration dextrose</label>
+      <select id="hi"><option value="30">D30%</option><option value="33">D33%</option></select></div>
+  </div>
+  <div class="res" id="resDex"></div>
+</section>
+
+<!-- 4 IV2 -->
+<section class="card iv2">
+  <h2><span class="num">4</span>IV2 — Lipids</h2>
+  <p class="sub">IV2 = Smoflipid + Vitalipid (separate line)</p>
+  <div class="grid">
+    <div><label for="lipMode">Lipid input</label>
+      <select id="lipMode"><option value="manual">I'll enter rate &amp; mL</option><option value="calc">Calculate from g/kg/d</option></select></div>
+  </div>
+  <div class="grid" id="lipManual" style="margin-top:12px">
+    <div><label for="lipRateIn">Lipid rate (mL/h)</label><input id="lipRateIn" type="number" step="0.01" value="0.5"></div>
+    <div><label for="smofMl">Smoflipid total (mL/d)</label><input id="smofMl" type="number" step="0.01" value="10.5"></div>
+    <div><label for="vitMlIn">Vitalipid total (mL/d)</label><input id="vitMlIn" type="number" step="0.01" value="1.5"></div>
+  </div>
+  <div class="grid" id="lipCalc" style="margin-top:12px" hidden>
+    <div><label for="lip">Smoflipid 20% (g/kg/d)</label><input id="lip" type="number" step="0.5" value="2"><div class="hint">1–5</div></div>
+    <div><label for="vit">Vitalipid (mL/kg/d)</label><input id="vit" type="number" step="0.1" value="1"><div class="hint">1 mL/kg/d</div></div>
+  </div>
+  <div class="res" id="resLip"></div>
+</section>
+
+<!-- 5 RATES -->
+<section class="card">
+  <h2><span class="num">5</span>Rates &amp; summary</h2>
+  <div class="res" id="resRate"></div>
+  <div class="row noprint">
+    <button id="copyBtn">Copy order summary</button>
+    <button class="ghost" onclick="window.print()">Print</button>
+  </div>
+</section>
+
+<!-- 6 TCI -->
+<section class="card">
+  <h2><span class="num">6</span>Total Caloric Intake (TCI)</h2>
+  <p class="sub">TCI = diet + glucose × 4 + lipids × 9 + AA × 4 (kcal/kg/d)</p>
+  <div class="res" id="resTci"></div>
+</section>
+
+<!-- 7 VITAMINS -->
+<section class="card">
+  <h2><span class="num">7</span>Vitamins &amp; supplements</h2>
+  <p class="sub">PO vitamins start when diet reaches 60 mL/kg/d</p>
+  <div class="grid">
+    <div><label for="fe">Pediafer dose (mg/kg/d)</label><input id="fe" type="number" step="0.5" value="3"><div class="hint">2–4 (prophylaxis)</div></div>
+  </div>
+  <div class="res" id="resVit"></div>
+</section>
+
+<!-- REFERENCE -->
+<section class="card">
+  <details>
+    <summary>Reference values</summary>
+    <ul class="ref">
+      <li><b>TFI:</b> term 60–80, preterm 80–100 mL/kg/d; ↑ 10–20 mL/kg/d daily; max ~140–160 mL/kg/d</li>
+      <li><b>Max dextrose:</b> peripheral 10–12% · peripheral UV 15–17% · central (UV/PICC) 20–25%</li>
+      <li><b>Ca &amp; Phos:</b> alternate (chelation)</li>
+      <li><b>Calorie targets:</b> preterm 120, term 100, cardiac 140–150 kcal/kg/d (BMR 100)</li>
+      <li><b>kcal:</b> glucose 4/g · lipids 9/g · AA 4/g · Duocal 5/g · BM 0.67/mL · Pre-Nursie 0.81/mL · Pediasure 1/mL · Infatrini 1.5/mL</li>
+    </ul>
+  </details>
+</section>
+
+<!-- SETTINGS -->
+<section class="card noprint">
+  <details>
+    <summary>Stock concentrations (edit to match your pharmacy)</summary>
+    <div class="grid" style="margin-top:12px">
+      <div><label for="s_nacl">NaCl (mEq/mL)</label><input id="s_nacl" type="number" step="0.1"></div>
+      <div><label for="s_kcl">KCl (mEq/mL)</label><input id="s_kcl" type="number" step="0.1"></div>
+      <div><label for="s_ca">Ca gluconate (mg Ca/mL)</label><input id="s_ca" type="number" step="0.1"></div>
+      <div><label for="s_ph">NaPO₄ (mmol/mL)</label><input id="s_ph" type="number" step="0.1"></div>
+      <div><label for="s_phna">Na in NaPO₄ (mEq/mL)</label><input id="s_phna" type="number" step="0.1"></div>
+      <div><label for="s_mg">MgSO₄ (mg/mL)</label><input id="s_mg" type="number" step="1"></div>
+      <div><label for="s_aa">Amino acids (%)</label><input id="s_aa" type="number" step="0.5"></div>
+      <div><label for="s_lip">Smoflipid (%)</label><input id="s_lip" type="number" step="1"></div>
+      <div><label for="s_hep">Heparin (IU per mL IV1)</label><input id="s_hep" type="number" step="0.1"></div>
+    </div>
+    <div class="row"><button class="ghost" id="resetS">Reset to defaults</button></div>
+  </details>
+</section>
+
+<p class="disc"><b>Developed by Batoul Hariri through Claude</b><br>Educational aid built from personal notes. Always verify every calculation and order against your unit's protocol and a senior/pharmacist before use.</p>
+</main>
+
+<script>
+const DEF = {s_nacl:3.4, s_kcl:1, s_ca:9, s_ph:1, s_phna:1.8, s_mg:150, s_aa:10, s_lip:20, s_hep:0.5};
+const $ = id => document.getElementById(id);
+const n = id => { const v = parseFloat($(id).value); return isNaN(v) ? 0 : v; };
+const f = v => (isFinite(v) ? Number(v).toFixed(2) : "–");
+
+function loadSettings(){
+  let saved = {};
+  try { saved = JSON.parse(localStorage.getItem("nicuSettings") || "{}"); } catch(e){}
+  for (const k in DEF) $(k).value = saved[k] ?? DEF[k];
+}
+function saveSettings(){
+  const o = {}; for (const k in DEF) o[k] = n(k);
+  try { localStorage.setItem("nicuSettings", JSON.stringify(o)); } catch(e){}
+}
+function flag(id, lo, hi){ const v = n(id); $(id).classList.toggle("warn", v < lo || v > hi); }
+// one result line with its formula underneath
+function item(label, value, formula, total=false){
+  return `<div class="item${total ? " total" : ""}"><div class="top"><span class="lbl">${label}</span><span class="val">${value}</span></div>${formula ? `<div class="fx">${formula}</div>` : ""}</div>`;
+}
+function alertBox(cls, msg){ return `<div class="alert ${cls}">${msg}</div>`; }
+
+let summary = "";
+const OUT = ["resFluid","resElec","resAA","resDex","resLip","resRate","resTci","resVit"];
+
+function calc(){
+  const S = {}; for (const k in DEF) S[k] = n(k) || DEF[k];
+  const w = n("wt");
+  const group = $("group").value;
+  if (!(w > 0)) { OUT.forEach(i => $(i).innerHTML = alertBox("warn","Enter a weight to calculate.")); return; }
+
+  flag("na",3,5); flag("k",1,3); flag("ca",20,50); flag("mg",20,40); flag("aa",1,5);
+  $("tfiHint").textContent = group === "term" ? "Term 60–80 · max ~160" : group === "preterm" ? "Preterm 80–100 · max ~160" : "Max ~160";
+  $("tfi").classList.toggle("warn", n("tfi") > 160);
+
+  // ===== 2. TFI & DIET =====
+  const tfi = n("tfi"), tfiTot = tfi * w;
+  const mlMeal = n("mlMeal"), meals = n("meals");
+  const diet = mlMeal * meals, dietKg = diet / w;
+  const meds = n("meds");
+  const iv = tfiTot - (diet + meds);
+  $("resFluid").innerHTML =
+      item("TFI total", `${f(tfiTot)} mL/d`, `TFI × weight = ${tfi} × ${w}`)
+    + item("Diet per day", `${f(diet)} mL/d`, `mL per meal × meals/day = ${mlMeal} × ${meals}`)
+    + item("Diet per kg", `${f(dietKg)} mL/kg/d`, `diet ÷ weight = ${f(diet)} ÷ ${w}`)
+    + item("Medications", `${f(meds)} mL/d`, "")
+    + item("IV", `${f(iv)} mL/d`, `TFI − (diet + meds) = ${f(tfiTot)} − (${f(diet)} + ${f(meds)})  →  ${f(iv/w)} mL/kg/d`, true)
+    + (iv < 0 ? alertBox("bad","Diet + meds exceed the TFI — no room for IV fluid.") : "")
+    + (tfi > 160 ? alertBox("warn",`TFI ${tfi} mL/kg/d is above the ~160 mL/kg/d max.`) : "");
+
+  // ===== 4. IV2 (computed first, IV1 depends on it) =====
+  const lipMode = $("lipMode").value;
+  $("lipManual").hidden = lipMode !== "manual";
+  $("lipCalc").hidden = lipMode !== "calc";
+  const lipFrac = S.s_lip / 100, lipFactor = 100 / S.s_lip;
+  let lipMl, vitMl, iv2, lipGkg, iv2Rate;
+  if (lipMode === "manual") {
+    iv2Rate = n("lipRateIn");
+    iv2 = iv2Rate * 24;
+    lipMl = n("smofMl"); vitMl = n("vitMlIn");
+    lipGkg = lipMl * lipFrac / w;
+    $("resLip").innerHTML =
+        item("IV2 total lipids per day", `${f(iv2)} mL/d`, `rate × 24 = ${f(iv2Rate)} × 24`, true)
+      + item("Smoflipid", `${f(lipMl)} mL/d`, "")
+      + item("Smoflipid dose", `${f(lipGkg)} g/kg/d`, `mL × ${lipFrac} ÷ weight = ${f(lipMl)} × ${lipFrac} ÷ ${w}`)
+      + item("Vitalipid", `${f(vitMl)} mL/d`, `≈ ${f(vitMl/w)} mL/kg/d`)
+      + (Math.abs(lipMl + vitMl - iv2) > 0.01 ? alertBox("warn",`Smoflipid + Vitalipid = ${f(lipMl + vitMl)} mL ≠ rate × 24 = ${f(iv2)} mL.`) : "")
+      + (lipGkg < 1 || lipGkg > 5 ? alertBox("warn",`Smoflipid ${f(lipGkg)} g/kg/d is outside 1–5 g/kg/d.`) : "");
+  } else {
+    lipGkg = n("lip");
+    lipMl = lipGkg * w * lipFactor; vitMl = n("vit") * w;
+    iv2 = lipMl + vitMl; iv2Rate = iv2 / 24;
+    $("resLip").innerHTML =
+        item("Smoflipid", `${f(lipMl)} mL/d`, `g/kg/d × weight × ${f(lipFactor)} = ${f(lipGkg)} × ${w} × ${f(lipFactor)}`)
+      + item("Vitalipid", `${f(vitMl)} mL/d`, `mL/kg/d × weight = ${f(n("vit"))} × ${w}`)
+      + item("IV2 total lipids per day", `${f(iv2)} mL/d`, `Smoflipid + Vitalipid = ${f(lipMl)} + ${f(vitMl)}`, true)
+      + item("Lipid rate", `${f(iv2Rate)} mL/h`, `IV2 ÷ 24 = ${f(iv2)} ÷ 24`);
+  }
+
+  // ===== 3. IV1 =====
+  const iv1 = iv - iv2;
+  const picc = $("picc").checked, hep = iv1 * S.s_hep;
+  // electrolytes
+  const phMmol = n("ph") * w, phMl = phMmol / S.s_ph, naFromPh = phMl * S.s_phna;
+  const naTot = n("na") * w, naclMeq = Math.max(0, naTot - naFromPh), naclMl = naclMeq / S.s_nacl;
+  const kMl = n("k") * w / S.s_kcl, caMl = n("ca") * w / S.s_ca, mgMl = n("mg") * w / S.s_mg;
+  const elec = naclMl + kMl + caMl + phMl + mgMl;
+  $("resElec").innerHTML =
+      item("NaPO₄", `${f(phMl,2)} mL`, `Phos × weight ÷ ${S.s_ph} = ${n("ph")} × ${w} ÷ ${S.s_ph}`)
+    + item("Na from NaPO₄", `${f(naFromPh,2)} mEq`, `NaPO₄ mL × ${S.s_phna} = ${f(phMl,2)} × ${S.s_phna}`)
+    + item("NaCl", `${f(naclMl,2)} mL`, `(Na × weight − Na from phos) ÷ ${S.s_nacl} = (${n("na")} × ${w} − ${f(naFromPh,2)}) ÷ ${S.s_nacl}`)
+    + item("KCl", `${f(kMl,2)} mL`, `K × weight ÷ ${S.s_kcl} = ${n("k")} × ${w} ÷ ${S.s_kcl}`)
+    + item("Ca gluconate", `${f(caMl,2)} mL`, `Ca × weight ÷ ${S.s_ca} = ${n("ca")} × ${w} ÷ ${S.s_ca}`)
+    + item("MgSO₄", `${f(mgMl,2)} mL`, `Mg × weight ÷ ${S.s_mg} = ${n("mg")} × ${w} ÷ ${S.s_mg}`)
+    + item("Electrolytes total", `${f(elec,2)} mL`, `NaCl + KCl + Ca + NaPO₄ + MgSO₄`, true)
+    + (n("ca") > 0 && n("ph") > 0 ? alertBox("warn","Ca &amp; Phos: alternate (risk of chelation).") : "")
+    + (naTot < naFromPh ? alertBox("warn",`NaPO₄ already gives ${f(naFromPh)} mEq Na — more than the Na target; NaCl set to 0.`) : "");
+
+  // AA & trace
+  const aaFactor = 100 / S.s_aa, aaG = n("aa") * w, aaMl = aaG * aaFactor;
+  const traceMl = n("trace") * w;
+  $("resAA").innerHTML =
+      item(`Amino acids ${S.s_aa}%`, `${f(aaMl)} mL`, `g/kg/d × weight × ${f(aaFactor)} = ${n("aa")} × ${w} × ${f(aaFactor)}  (${f(aaG,2)} g)`)
+    + item("Peditrace", `${f(traceMl)} mL`, `mL/kg/d × weight = ${n("trace")} × ${w}`);
+
+  // dextrose
+  const T = iv1 - elec - aaMl - traceMl;           // x + y
+  const hiPct = parseFloat($("hi").value), hiF = hiPct / 100, denom = hiPct - 10;
+  const gir = n("gir");
+  let x = (gir * w * 1440 / 10 - 10 * T) / denom;
+  let dexMsg = "";
+  if (T <= 0) { x = 0; dexMsg = alertBox("bad","No volume left for dextrose — reduce additives/lipids or increase TFI."); }
+  else if (x < 0) { x = 0; dexMsg = alertBox("warn",`D10 alone already exceeds target GIR (D10 only → GIR ${f(0.1*T*1000/w/1440)}). Consider a lower dextrose concentration.`); }
+  else if (x > T) { x = T; dexMsg = alertBox("bad",`Target GIR not reachable even with all D${hiPct} — increase volume or lower GIR.`); }
+  const y = Math.max(0, T - x);
+  const glucose = hiF * x + 0.1 * y;
+  const girAct = glucose * 1000 / w / 1440;
+  const conc = iv1 > 0 ? glucose / iv1 * 100 : NaN;
+  const lineMax = {periph:[10,12,"peripheral line"], puv:[15,17,"peripheral UV"], central:[20,25,"central line"]}[$("line").value];
+  let concMsg = "";
+  if (isFinite(conc)) {
+    if (conc > lineMax[1]) concMsg = alertBox("bad",`${f(conc)}% exceeds max for ${lineMax[2]} (${lineMax[0]}–${lineMax[1]}%).`);
+    else if (conc > lineMax[0]) concMsg = alertBox("warn",`${f(conc)}% is in the upper range for ${lineMax[2]} (${lineMax[0]}–${lineMax[1]}%).`);
+    else concMsg = alertBox("ok",`${f(conc)}% is within limit for ${lineMax[2]} (max ${lineMax[0]}–${lineMax[1]}%).`);
+  }
+  $("resDex").innerHTML =
+      item("IV1 volume", `${f(iv1)} mL/d`, `IV − IV2 = ${f(iv)} − ${f(iv2)}`)
+    + item("Dextrose volume (x + y)", `${f(T)} mL`, `IV1 − elec − AA − Peditrace = ${f(iv1)} − ${f(elec,2)} − ${f(aaMl)} − ${f(traceMl)}`)
+    + item(`D${hiPct}% (x)`, `${f(x)} mL`, `[(W × GIR × 24 × 60) ÷ 10 − 10(x+y)] ÷ ${denom} = [(${w} × ${gir} × 1440) ÷ 10 − 10 × ${f(T)}] ÷ ${denom}`)
+    + item("D10% (y)", `${f(y)} mL`, `(x + y) − x = ${f(T)} − ${f(x)}`)
+    + item("Glucose delivered", `${f(glucose,2)} g/d`, `${hiF} × x + 0.1 × y = ${hiF} × ${f(x)} + 0.1 × ${f(y)}`)
+    + item("Actual GIR", `${f(girAct)} mg/kg/min`, `glucose (mg) ÷ weight ÷ 1440 = ${f(glucose*1000,0)} ÷ ${w} ÷ 1440`)
+    + item("Dextrose concentration", `${f(conc)}%`, `glucose ÷ IV1 × 100 = ${f(glucose,2)} ÷ ${f(iv1)} × 100  (lipids excluded)`, true)
+    + (picc ? item("Heparin (PICC) — in IV1", `${f(hep)} IU`, `½ × IV1 = ${S.s_hep} × ${f(iv1)}`, true)
+            : alertBox("ok","No PICC — no heparin. Tick “PICC line” in section 1 to add heparin to IV1."))
+    + dexMsg + concMsg;
+
+  // ===== 5. RATES =====
+  const iv1Rate = iv1 / 24;
+  $("resRate").innerHTML =
+      item("IV1 rate", `${f(iv1Rate)} mL/h`, `IV1 ÷ 24 = (dextrose + elec + AA + Peditrace) ÷ 24 = ${f(iv1)} ÷ 24`, true)
+    + item("IV2 rate (lipids)", `${f(iv2Rate)} mL/h`, lipMode === "manual" ? "entered rate" : `IV2 ÷ 24 = ${f(iv2)} ÷ 24`, true);
+
+  // ===== 6. TCI =====
+  const kcalMl = parseFloat($("milk").value);
+  const kDiet = dietKg * kcalMl, kDuo = n("duocal") * 5 / w;
+  const gluKg = glucose / w, kGlu = gluKg * 4, kLip = lipGkg * 9, kAA = n("aa") * 4;
+  const tci = kDiet + kDuo + kGlu + kLip + kAA;
+  const target = group === "preterm" ? [120,120] : group === "term" ? [100,100] : [140,150];
+  const tStr = target[0] === target[1] ? `${target[0]}` : `${target[0]}–${target[1]}`;
+  $("resTci").innerHTML =
+      item("Diet", `${f(kDiet)}`, `mL/kg/d × kcal/mL = ${f(dietKg)} × ${kcalMl}`)
+    + (n("duocal") ? item("Duocal", `${f(kDuo)}`, `g/day × 5 ÷ weight = ${n("duocal")} × 5 ÷ ${w}`) : "")
+    + item("Glucose", `${f(kGlu)}`, `g/kg/d × 4 = ${f(gluKg,2)} × 4`)
+    + item("Lipids", `${f(kLip)}`, `g/kg/d × 9 = ${f(lipGkg)} × 9`)
+    + item("Amino acids", `${f(kAA)}`, `g/kg/d × 4 = ${n("aa")} × 4`)
+    + item("TCI", `${f(tci)} kcal/kg/d`, `${f(kDiet)} + ${n("duocal") ? f(kDuo) + " + " : ""}${f(kGlu)} + ${f(kLip)} + ${f(kAA)}`, true)
+    + (tci >= target[0] ? alertBox("ok",`Meets target (${tStr} kcal/kg/d).`) : alertBox("warn",`Below target of ${tStr} kcal/kg/d by ${f(target[0]-tci)}.`));
+
+  // ===== 7. VITAMINS =====
+  const pre = group === "preterm", feMg = n("fe") * w;
+  $("resVit").innerHTML =
+      (dietKg >= 60 ? alertBox("ok",`Diet ${f(dietKg)} mL/kg/d ≥ 60 — start PO vitamins.`) : alertBox("warn",`Diet ${f(dietKg)} mL/kg/d — PO vitamins start at 60 mL/kg/d.`))
+    + item("Pediavit Multi", pre ? "0.5 mL OD" : "1 mL OD", "Preterm 0.5 mL OD · Term 1 mL OD")
+    + item("Pediafolic", pre ? "0.05 mL q48h" : "1 drop OD", "Preterm 0.05 mL (1 drop) q48h · Term 1 drop OD")
+    + item("Pediafer (15 mg/mL)", `${f(feMg/15,2)} mL/d`, `dose × weight ÷ 15 = ${n("fe")} × ${w} ÷ 15  (${f(feMg,1)} mg)`)
+    + item("Pediavit D (400 IU/mL)", "1 mL daily", "If not taking other vitamins")
+    + item("Vitamin K", w < 1 ? "0.5 mg" : "1 mg", "Term 1 mg · < 1 kg 0.5 mg");
+
+  summary = `NICU TPN — wt ${w} kg (${group})
+TFI ${tfi} mL/kg/d = ${f(tfiTot)} mL/d | Diet ${mlMeal} mL × ${meals} = ${f(diet)} mL/d | Meds ${f(meds)} mL/d
+IV = ${f(iv)} mL/d
+IV1 (${f(iv1)} mL/d → ${f(iv1Rate,2)} mL/h):
+  D${hiPct}% ${f(x)} mL + D10% ${f(y)} mL (GIR ${f(girAct)}, conc ${f(conc)}%)
+  NaCl ${f(naclMl,2)} | KCl ${f(kMl,2)} | Ca gluc ${f(caMl,2)} | NaPO4 ${f(phMl,2)} | MgSO4 ${f(mgMl,2)} mL
+  AA ${S.s_aa}% ${f(aaMl)} mL | Peditrace ${f(traceMl)} mL${picc ? ` | Heparin ${f(hep)} IU` : ""}
+IV2 (${f(iv2)} mL/d → ${f(iv2Rate)} mL/h): Smoflipid ${f(lipMl)} mL (${f(lipGkg)} g/kg/d) + Vitalipid ${f(vitMl)} mL
+TCI ${f(tci)} kcal/kg/d`;
+}
+
+document.querySelectorAll("input,select").forEach(el => el.addEventListener("input", () => {
+  if (el.id.startsWith("s_")) saveSettings();
+  calc();
+}));
+$("resetS").onclick = () => { try { localStorage.removeItem("nicuSettings"); } catch(e){} loadSettings(); calc(); };
+$("copyBtn").onclick = async () => {
+  try { await navigator.clipboard.writeText(summary); $("copyBtn").textContent = "Copied ✓"; }
+  catch(e){ prompt("Copy the summary:", summary); }
+  setTimeout(() => $("copyBtn").textContent = "Copy order summary", 1500);
+};
+loadSettings(); calc();
+</script>
+</body>
+</html>

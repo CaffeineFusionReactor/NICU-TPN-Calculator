@@ -66,7 +66,7 @@ ul.ref{margin:6px 0;padding-left:18px} ul.ref li{margin:3px 0}
 <body>
 <header>
   <h1>NICU TPN Calculator</h1>
-  <p>TFI · Diet · IV1 (dextrose, electrolytes, AA) · IV2 (lipids) · TCI · Vitamins<br><span style="font-size:.8rem">Developed by Batoul Hariri through Claude. This does not replace clinical reasoning, double check all calculations.</span></p>
+  <p>TFI · Diet · IV1 (dextrose, electrolytes, AA) · IV2 (lipids) · TCI · Vitamins<br><span style="font-size:.8rem">Developed by Batoul Hariri through Claude</span><br><span style="font-size:.8rem;color:var(--warn);font-weight:600">⚠ Double-check all values. This tool does not replace clinical judgement.</span></p>
 </header>
 <main>
 
@@ -96,13 +96,13 @@ ul.ref{margin:6px 0;padding-left:18px} ul.ref li{margin:3px 0}
     <div><label for="milk">Milk type</label>
       <select id="milk">
         <option value="0.67">Breast milk (0.67 kcal/mL)</option>
+        <option value="0.7">Term formula (0.7 kcal/mL)</option>
         <option value="0.81">Pre-Nursie (0.81 kcal/mL)</option>
         <option value="1">Pediasure (1 kcal/mL)</option>
         <option value="1.5">Infatrini (1.5 kcal/mL)</option>
       </select></div>
     <div><label for="mlMeal">mL per meal</label><input id="mlMeal" type="number" step="0.5" value="" placeholder="0"></div>
     <div><label for="meals">Meals per day</label><input id="meals" type="number" step="1" value="" placeholder="0"><div class="hint">q3h = 8 · q2h = 12</div></div>
-    <div><label for="duocal">Duocal (g/day)</label><input id="duocal" type="number" step="0.1" value="" placeholder="0"></div>
   </div>
   <div class="res" id="resFluid"></div>
 </section>
@@ -190,11 +190,11 @@ ul.ref{margin:6px 0;padding-left:18px} ul.ref li{margin:3px 0}
   <details>
     <summary>Reference values</summary>
     <ul class="ref">
-      <li><b>TFI:</b> term 60–80, preterm 80–100 mL/kg/d; ↑ 10–20 mL/kg/d daily; max ~140–160 mL/kg/d</li>
+      <li><b>TFI:</b> term 60–80, preterm 80–100 mL/kg/d; ↑ 10–20 mL/kg/d daily; max preterm 180, others 160 mL/kg/d</li>
       <li><b>Max dextrose:</b> peripheral 10–12% · peripheral UV 15–17% · central (UV/PICC) 20–25%</li>
       <li><b>Ca &amp; Phos:</b> never both on the same day — alternate (chelation)</li>
       <li><b>Calorie targets:</b> preterm 120, term 100, cardiac 140–150 kcal/kg/d (BMR 100)</li>
-      <li><b>kcal:</b> glucose 4/g · lipids 9/g · AA 4/g · Duocal 5/g · BM 0.67/mL · Pre-Nursie 0.81/mL · Pediasure 1/mL · Infatrini 1.5/mL</li>
+      <li><b>kcal:</b> glucose 4/g · lipids 9/g · AA 4/g · BM 0.67/mL · Term formula 0.7/mL · Pre-Nursie 0.81/mL · Pediasure 1/mL · Infatrini 1.5/mL</li>
     </ul>
   </details>
 </section>
@@ -218,7 +218,7 @@ ul.ref{margin:6px 0;padding-left:18px} ul.ref li{margin:3px 0}
   </details>
 </section>
 
-<p class="disc"><b>Developed by Batoul Hariri through Claude</b><br>Educational aid built from personal notes. Always verify every calculation and order against your unit's protocol and a senior/pharmacist before use.</p>
+<p class="disc"><b>Developed by Batoul Hariri through Claude</b><br><b>All values must be double-checked. This tool does not replace clinical judgement.</b><br>Educational aid built from personal notes. Always verify every calculation and order against your unit's protocol and a senior/pharmacist before use.</p>
 </main>
 
 <script>
@@ -253,8 +253,9 @@ function calc(){
   if (!(w > 0)) { OUT.forEach(i => $(i).innerHTML = alertBox("warn","Enter a weight to calculate.")); return; }
 
   flag("na",3,5); flag("k",1,3); flag("ca",20,50); flag("mg",20,40); flag("aa",1,5);
-  $("tfiHint").textContent = group === "term" ? "Term 60–80 · max ~160" : group === "preterm" ? "Preterm 80–100 · max ~160" : "Max ~160";
-  $("tfi").classList.toggle("warn", n("tfi") > 160);
+  const tfiMax = group === "preterm" ? 180 : 160;
+  $("tfiHint").textContent = group === "term" ? "Term 60–80 · max 160" : group === "preterm" ? "Preterm 80–100 · max 180" : "Max 160";
+  $("tfi").classList.toggle("warn", n("tfi") > tfiMax);
 
   // ===== 2. TFI & DIET =====
   const tfi = n("tfi"), tfiTot = tfi * w;
@@ -269,7 +270,7 @@ function calc(){
     + item("Medications", `${f(meds)} mL/d`, "")
     + item("IV", `${f(iv)} mL/d`, `TFI − (diet + meds) = ${f(tfiTot)} − (${f(diet)} + ${f(meds)})  →  ${f(iv/w)} mL/kg/d`, true)
     + (iv < 0 ? alertBox("bad","Diet + meds exceed the TFI — no room for IV fluid.") : "")
-    + (tfi > 160 ? alertBox("warn",`TFI ${tfi} mL/kg/d is above the ~160 mL/kg/d max.`) : "");
+    + (tfi > tfiMax ? alertBox("warn",`TFI ${tfi} mL/kg/d is above the ${tfiMax} mL/kg/d max.`) : "");
 
   // ===== 4. IV2 (computed first, IV1 depends on it) =====
   const lipMode = $("lipMode").value;
@@ -351,8 +352,12 @@ function calc(){
     else if (conc > lineMax[0]) concMsg = alertBox("warn",`${f(conc)}% is in the upper range for ${lineMax[2]} (${lineMax[0]}–${lineMax[1]}%).`);
     else concMsg = alertBox("ok",`${f(conc)}% is within limit for ${lineMax[2]} (max ${lineMax[0]}–${lineMax[1]}%).`);
   }
+  const girMin = 0.1 * Math.max(T,0) * 1000 / w / 1440, girMax = hiF * Math.max(T,0) * 1000 / w / 1440;
+  const rangeMsg = alertBox(gir > girMax || gir < girMin ? "bad" : "ok",
+      `With ${f(T)} mL available for dextrose, achievable GIR is <b>${f(girMin)}–${f(girMax)} mg/kg/min</b> (all D10 → all D${hiPct}). Target ${f(gir)}${gir > girMax ? " is too high — volumes are capped at all D" + hiPct + ". Reduce AA/lipids/electrolytes volume or raise TFI." : gir < girMin ? " is too low — even all D10 gives more. Use a lower dextrose concentration." : " is reachable."}`);
   $("resDex").innerHTML =
-      item("IV1 volume", `${f(iv1)} mL/d`, `IV − IV2 = ${f(iv)} − ${f(iv2)}`)
+      rangeMsg
+    + item("IV1 volume", `${f(iv1)} mL/d`, `IV − IV2 = ${f(iv)} − ${f(iv2)}`)
     + item("Dextrose volume (x + y)", `${f(T)} mL`, `IV1 − elec − AA − Peditrace = ${f(iv1)} − ${f(elec,2)} − ${f(aaMl)} − ${f(traceMl)}`)
     + item(`D${hiPct}% (x)`, `${f(x)} mL`, `[(W × GIR × 24 × 60) ÷ 10 − 10(x+y)] ÷ ${denom} = [(${w} × ${gir} × 1440) ÷ 10 − 10 × ${f(T)}] ÷ ${denom}`)
     + item("D10% (y)", `${f(y)} mL`, `(x + y) − x = ${f(T)} − ${f(x)}`)
@@ -361,7 +366,7 @@ function calc(){
     + item("Dextrose concentration", `${f(conc)}%`, `glucose ÷ IV1 × 100 = ${f(glucose,2)} ÷ ${f(iv1)} × 100  (lipids excluded)`, true)
     + (picc ? item("Heparin (PICC) — in IV1", `${f(hep)} IU`, `½ × IV1 = ${S.s_hep} × ${f(iv1)}`, true)
             : alertBox("ok","No PICC — no heparin. Tick “PICC line” in section 1 to add heparin to IV1."))
-    + dexMsg + concMsg;
+    + concMsg;
 
   // ===== 5. RATES =====
   const iv1Rate = iv1 / 24;
@@ -371,18 +376,17 @@ function calc(){
 
   // ===== 6. TCI =====
   const kcalMl = parseFloat($("milk").value);
-  const kDiet = dietKg * kcalMl, kDuo = n("duocal") * 5 / w;
+  const kDiet = dietKg * kcalMl;
   const gluKg = glucose / w, kGlu = gluKg * 4, kLip = lipGkg * 9, kAA = n("aa") * 4;
-  const tci = kDiet + kDuo + kGlu + kLip + kAA;
+  const tci = kDiet + kGlu + kLip + kAA;
   const target = group === "preterm" ? [120,120] : group === "term" ? [100,100] : [140,150];
   const tStr = target[0] === target[1] ? `${target[0]}` : `${target[0]}–${target[1]}`;
   $("resTci").innerHTML =
       item("Diet", `${f(kDiet)}`, `mL/kg/d × kcal/mL = ${f(dietKg)} × ${kcalMl}`)
-    + (n("duocal") ? item("Duocal", `${f(kDuo)}`, `g/day × 5 ÷ weight = ${n("duocal")} × 5 ÷ ${w}`) : "")
     + item("Glucose", `${f(kGlu)}`, `g/kg/d × 4 = ${f(gluKg,2)} × 4`)
     + item("Lipids", `${f(kLip)}`, `g/kg/d × 9 = ${f(lipGkg)} × 9`)
     + item("Amino acids", `${f(kAA)}`, `g/kg/d × 4 = ${n("aa")} × 4`)
-    + item("TCI", `${f(tci)} kcal/kg/d`, `${f(kDiet)} + ${n("duocal") ? f(kDuo) + " + " : ""}${f(kGlu)} + ${f(kLip)} + ${f(kAA)}`, true)
+    + item("TCI", `${f(tci)} kcal/kg/d`, `${f(kDiet)} + ${f(kGlu)} + ${f(kLip)} + ${f(kAA)}`, true)
     + (tci >= target[0] ? alertBox("ok",`Meets target (${tStr} kcal/kg/d).`) : alertBox("warn",`Below target of ${tStr} kcal/kg/d by ${f(target[0]-tci)}.`));
 
   // ===== 7. VITAMINS =====
@@ -403,13 +407,13 @@ IV1 (${f(iv1)} mL/d → ${f(iv1Rate,2)} mL/h):
   NaCl ${f(naclMl)}${caph === "ph" ? " (adjusted for phos)" : ""} | KCl ${f(kMl)} | ${caph === "ca" ? `Ca gluc ${f(caMl)}` : `NaPO4 ${f(phMl)}`} | MgSO4 ${f(mgMl)} mL
   AA ${S.s_aa}% ${f(aaMl)} mL | Peditrace ${f(traceMl)} mL${picc ? ` | Heparin ${f(hep)} IU` : ""}
 IV2 (${f(iv2)} mL/d → ${f(iv2Rate)} mL/h): Smoflipid ${f(lipMl)} mL (${f(lipGkg)} g/kg/d) + Vitalipid ${f(vitMl)} mL
-TCI ${f(tci)} kcal/kg/d (diet ${f(kDiet)}${n("duocal") ? ` + Duocal ${f(kDuo)}` : ""} + glucose ${f(kGlu)} + lipids ${f(kLip)} + AA ${f(kAA)}) — target ${tStr}`;
+TCI ${f(tci)} kcal/kg/d (diet ${f(kDiet)} + glucose ${f(kGlu)} + lipids ${f(kLip)} + AA ${f(kAA)}) — target ${tStr}`;
 }
 
-document.querySelectorAll("input,select").forEach(el => el.addEventListener("input", () => {
+document.querySelectorAll("input,select").forEach(el => ["input","change","keyup"].forEach(ev => el.addEventListener(ev, () => {
   if (el.id.startsWith("s_")) saveSettings();
   calc();
-}));
+})));
 $("resetS").onclick = () => { try { localStorage.removeItem("nicuSettings"); } catch(e){} loadSettings(); calc(); };
 $("copyBtn").onclick = async () => {
   try { await navigator.clipboard.writeText(summary); $("copyBtn").textContent = "Copied ✓"; }

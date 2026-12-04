@@ -132,8 +132,10 @@ ul.ref{margin:6px 0;padding-left:18px} ul.ref li{margin:3px 0}
 
   <h3>Dextrose &amp; GIR</h3>
   <div class="grid">
-    <div><label for="gir">Target GIR (mg/kg/min)</label><input id="gir" type="number" step="0.5" value="" placeholder="0"><div class="hint">Start 4–6, ↑ 1–2 per day</div></div>
-    <div><label for="hi">High-concentration dextrose</label>
+    <div><label for="dexSrc">Dextrose available</label>
+      <select id="dexSrc"><option value="both">D30/D33 + D10</option><option value="d10">D10 only</option></select></div>
+    <div><label for="gir">Target GIR (mg/kg/min)</label><input id="gir" type="number" step="0.5" value="" placeholder="0"><div class="hint" id="girHint">Start 4–6, ↑ 1–2 per day</div></div>
+    <div id="hiBox"><label for="hi">High-concentration dextrose</label>
       <select id="hi"><option value="30">D30%</option><option value="33">D33%</option></select></div>
   </div>
   <div class="res" id="resDex"></div>
@@ -334,13 +336,16 @@ function calc(){
 
   // dextrose
   const T = iv1 - elec - aaMl - traceMl;           // x + y
-  const hiPct = parseFloat($("hi").value), hiF = hiPct / 100, denom = hiPct - 10;
+  const d10only = $("dexSrc").value === "d10";
+  $("hiBox").hidden = d10only;
+  $("girHint").textContent = d10only ? "Optional — only compared with the GIR D10 gives" : "Start 4–6, ↑ 1–2 per day";
+  const hiPct = d10only ? 10 : parseFloat($("hi").value), hiF = hiPct / 100, denom = hiPct - 10;
   const gir = n("gir");
-  let x = (gir * w * 1440 / 10 - 10 * T) / denom;
-  let dexMsg = "";
-  if (T <= 0) { x = 0; dexMsg = alertBox("bad","No volume left for dextrose — reduce additives/lipids or increase TFI."); }
-  else if (x < 0) { x = 0; dexMsg = alertBox("warn",`D10 alone already exceeds target GIR (D10 only → GIR ${f(0.1*T*1000/w/1440)}). Consider a lower dextrose concentration.`); }
-  else if (x > T) { x = T; dexMsg = alertBox("bad",`Target GIR not reachable even with all D${hiPct} — increase volume or lower GIR.`); }
+  let x = 0;
+  if (!d10only) {
+    x = (gir * w * 1440 / 10 - 10 * T) / denom;
+    if (T <= 0 || x < 0) x = 0; else if (x > T) x = T;
+  }
   const y = Math.max(0, T - x);
   const glucose = hiF * x + 0.1 * y;
   const girAct = glucose * 1000 / w / 1440;
@@ -353,15 +358,21 @@ function calc(){
     else concMsg = alertBox("ok",`${f(conc)}% is within limit for ${lineMax[2]} (max ${lineMax[0]}–${lineMax[1]}%).`);
   }
   const girMin = 0.1 * Math.max(T,0) * 1000 / w / 1440, girMax = hiF * Math.max(T,0) * 1000 / w / 1440;
-  const rangeMsg = alertBox(gir > girMax || gir < girMin ? "bad" : "ok",
+  const rangeMsg = d10only
+    ? (T <= 0 ? alertBox("bad","No volume left for dextrose — reduce additives/lipids or increase TFI.")
+       : alertBox(gir > girMin + 0.005 ? "warn" : "ok", `D10 only: all ${f(T)} mL of dextrose volume is D10, so GIR = <b>${f(girMin)} mg/kg/min</b>.` + (gir > girMin + 0.005 ? ` This is below your target of ${f(gir)} — raise the dextrose volume (less AA/lipids or higher TFI) or use D30/D33.` : "")))
+    : alertBox(gir > girMax || gir < girMin ? "bad" : "ok",
       `With ${f(T)} mL available for dextrose, achievable GIR is <b>${f(girMin)}–${f(girMax)} mg/kg/min</b> (all D10 → all D${hiPct}). Target ${f(gir)}${gir > girMax ? " is too high — volumes are capped at all D" + hiPct + ". Reduce AA/lipids/electrolytes volume or raise TFI." : gir < girMin ? " is too low — even all D10 gives more. Use a lower dextrose concentration." : " is reachable."}`);
   $("resDex").innerHTML =
       rangeMsg
     + item("IV1 volume", `${f(iv1)} mL/d`, `IV − IV2 = ${f(iv)} − ${f(iv2)}`)
     + item("Dextrose volume (x + y)", `${f(T)} mL`, `IV1 − elec − AA − Peditrace = ${f(iv1)} − ${f(elec,2)} − ${f(aaMl)} − ${f(traceMl)}`)
-    + item(`D${hiPct}% (x)`, `${f(x)} mL`, `[(W × GIR × 24 × 60) ÷ 10 − 10(x+y)] ÷ ${denom} = [(${w} × ${gir} × 1440) ÷ 10 − 10 × ${f(T)}] ÷ ${denom}`)
-    + item("D10% (y)", `${f(y)} mL`, `(x + y) − x = ${f(T)} − ${f(x)}`)
-    + item("Glucose delivered", `${f(glucose,2)} g/d`, `${hiF} × x + 0.1 × y = ${hiF} × ${f(x)} + 0.1 × ${f(y)}`)
+    + (d10only
+        ? item("D10% volume", `${f(y)} mL`, `x + y = ${f(T)} (all D10)`)
+          + item("Glucose delivered", `${f(glucose,2)} g/d`, `0.1 × D10 mL = 0.1 × ${f(y)}`)
+        : item(`D${hiPct}% (x)`, `${f(x)} mL`, `[(W × GIR × 24 × 60) ÷ 10 − 10(x+y)] ÷ ${denom} = [(${w} × ${gir} × 1440) ÷ 10 − 10 × ${f(T)}] ÷ ${denom}`)
+          + item("D10% (y)", `${f(y)} mL`, `(x + y) − x = ${f(T)} − ${f(x)}`)
+          + item("Glucose delivered", `${f(glucose,2)} g/d`, `${hiF} × x + 0.1 × y = ${hiF} × ${f(x)} + 0.1 × ${f(y)}`))
     + item("Actual GIR", `${f(girAct)} mg/kg/min`, `glucose (mg) ÷ weight ÷ 1440 = ${f(glucose*1000,0)} ÷ ${w} ÷ 1440`)
     + item("Dextrose concentration", `${f(conc)}%`, `glucose ÷ IV1 × 100 = ${f(glucose,2)} ÷ ${f(iv1)} × 100  (lipids excluded)`, true)
     + (picc ? item("Heparin (PICC) — in IV1", `${f(hep)} IU`, `½ × IV1 = ${S.s_hep} × ${f(iv1)}`, true)
@@ -403,7 +414,7 @@ function calc(){
 TFI ${tfi} mL/kg/d = ${f(tfiTot)} mL/d | Diet ${mlMeal} mL × ${meals} = ${f(diet)} mL/d | Meds ${f(meds)} mL/d
 IV = ${f(iv)} mL/d
 IV1 (${f(iv1)} mL/d → ${f(iv1Rate,2)} mL/h):
-  D${hiPct}% ${f(x)} mL + D10% ${f(y)} mL (GIR ${f(girAct)}, conc ${f(conc)}%)
+  ${d10only ? `D10% ${f(y)} mL` : `D${hiPct}% ${f(x)} mL + D10% ${f(y)} mL`} (GIR ${f(girAct)}, conc ${f(conc)}%)
   NaCl ${f(naclMl)}${caph === "ph" ? " (adjusted for phos)" : ""} | KCl ${f(kMl)} | ${caph === "ca" ? `Ca gluc ${f(caMl)}` : `NaPO4 ${f(phMl)}`} | MgSO4 ${f(mgMl)} mL
   AA ${S.s_aa}% ${f(aaMl)} mL | Peditrace ${f(traceMl)} mL${picc ? ` | Heparin ${f(hep)} IU` : ""}
 IV2 (${f(iv2)} mL/d → ${f(iv2Rate)} mL/h): Smoflipid ${f(lipMl)} mL (${f(lipGkg)} g/kg/d) + Vitalipid ${f(vitMl)} mL

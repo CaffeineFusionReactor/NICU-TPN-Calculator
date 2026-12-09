@@ -60,6 +60,33 @@ button.ghost{background:transparent;color:var(--accent);border:1px solid var(--a
 .row{display:flex;gap:10px;flex-wrap:wrap;margin-top:12px}
 .disc{font-size:.78rem;color:var(--muted);text-align:center;margin-top:24px}
 ul.ref{margin:6px 0;padding-left:18px} ul.ref li{margin:3px 0}
+
+.sumh{cursor:pointer;font-size:1.05rem;font-weight:700;display:flex;gap:8px;align-items:center;list-style:none}
+.sumh::-webkit-details-marker{display:none}
+.sumh::after{content:"▾";margin-left:auto;color:var(--muted)}
+details[open]>.sumh::after{content:"▴"}
+details[open]>.sumh{margin-bottom:12px}
+.tree{overflow-x:auto;padding-bottom:6px}
+.tree ul{list-style:none;margin:0 0 0 14px;padding:0;display:flex;flex-direction:column;justify-content:center;position:relative}
+.tree ul::before{content:"";position:absolute;left:-14px;top:50%;width:14px;border-top:2px solid var(--line)}
+.tree>ul{margin-left:0}
+.tree>ul::before{display:none}
+.tree li{display:flex;align-items:center;position:relative;padding:3px 0 3px 14px}
+.tree li::before{content:"";position:absolute;left:0;top:50%;width:14px;border-top:2px solid var(--line)}
+.tree li::after{content:"";position:absolute;left:0;top:0;bottom:0;border-left:2px solid var(--line)}
+.tree li:first-child::after{top:50%}
+.tree li:last-child::after{bottom:50%}
+.tree li:only-child::after{display:none}
+.tree>ul>li{padding-left:0}
+.tree>ul>li::before,.tree>ul>li::after{display:none}
+.node{display:inline-grid;grid-template-columns:auto auto;gap:0 8px;align-items:baseline;white-space:nowrap;border:1px solid var(--line);border-radius:10px;padding:5px 10px;background:var(--bg);font-size:.9rem}
+.node .nv{font-weight:700;font-variant-numeric:tabular-nums}
+.node .ns{grid-column:1/-1;color:var(--muted);font-size:.74rem}
+.node.root{background:var(--accent);color:var(--card);border-color:transparent;font-weight:700;font-size:1rem}
+.node.b1{background:var(--iv1);color:var(--card);border-color:transparent;font-weight:700}
+.node.b2{background:var(--iv2);color:var(--card);border-color:transparent;font-weight:700}
+.node.grp{background:var(--accent-soft);font-weight:600}
+.badge{grid-column:1/-1;justify-self:start;background:rgba(255,255,255,.25);border-radius:8px;padding:0 8px;font-variant-numeric:tabular-nums}
 @media print{.noprint{display:none}body{background:#fff}.card{break-inside:avoid}}
 </style>
 </head>
@@ -69,6 +96,17 @@ ul.ref{margin:6px 0;padding-left:18px} ul.ref li{margin:3px 0}
   <p>TFI · Diet · IV1 (dextrose, electrolytes, AA) · IV2 (lipids) · TCI · Vitamins<br><span style="font-size:.8rem">Developed by Batoul Hariri through Claude</span><br><span style="font-size:.8rem;color:var(--warn);font-weight:600">⚠ Double-check all values. This tool does not replace clinical judgement.</span></p>
 </header>
 <main>
+
+<!-- ROUNDING -->
+<section class="card" style="padding:12px 16px">
+  <div class="grid">
+    <div><label for="rnd">Rounding of results</label>
+      <select id="rnd"><option value="on">Round</option><option value="off">Don't round</option></select></div>
+    <div id="decBox"><label for="dec">Decimal digits</label>
+      <select id="dec"><option value="0">0</option><option value="1">1</option><option value="2" selected>2</option><option value="3">3</option><option value="4">4</option></select></div>
+  </div>
+  <div class="hint">Affects displayed results only; calculations always use full precision.</div>
+</section>
 
 <!-- 1 PATIENT -->
 <section class="card">
@@ -107,10 +145,30 @@ ul.ref{margin:6px 0;padding-left:18px} ul.ref li{margin:3px 0}
   <div class="res" id="resFluid"></div>
 </section>
 
-<!-- 3 IV1 -->
+<!-- 3 IV2 -->
+<section class="card iv2">
+  <h2><span class="num">3</span>IV2 — Lipids</h2>
+  <p class="sub">IV2 = Smoflipid + Vitalipid (separate line)</p>
+  <div class="grid">
+    <div><label for="lipMode">Lipid input</label>
+      <select id="lipMode"><option value="manual">I'll enter rate &amp; mL</option><option value="calc">Calculate from g/kg/d</option></select></div>
+  </div>
+  <div class="grid" id="lipManual" style="margin-top:12px">
+    <div><label for="lipRateIn">Lipid rate (mL/h)</label><input id="lipRateIn" type="number" step="0.01" value="" placeholder="0"></div>
+    <div><label for="smofMl">Smoflipid total (mL/d)</label><input id="smofMl" type="number" step="0.01" value="" placeholder="0"></div>
+    <div><label for="vitMlIn">Vitalipid total (mL/d)</label><input id="vitMlIn" type="number" step="0.01" value="" placeholder="0"></div>
+  </div>
+  <div class="grid" id="lipCalc" style="margin-top:12px" hidden>
+    <div><label for="lip">Smoflipid 20% (g/kg/d)</label><input id="lip" type="number" step="0.5" value="" placeholder="0"><div class="hint">1–5</div></div>
+    <div><label for="vit">Vitalipid (mL/kg/d)</label><input id="vit" type="number" step="0.1" value="" placeholder="0"><div class="hint">1 mL/kg/d</div></div>
+  </div>
+  <div class="res" id="resLip"></div>
+</section>
+
+<!-- 4 IV1 -->
 <section class="card iv1">
-  <h2><span class="num">3</span>IV1 — Dextrose, electrolytes, amino acids</h2>
-  <p class="sub">IV1 = IV − IV2 (lipids, section 4)</p>
+  <h2><span class="num">4</span>IV1 — Dextrose, electrolytes, amino acids</h2>
+  <p class="sub">IV1 = IV − IV2 (lipids, section 3)</p>
   <h3>Electrolytes</h3>
   <div class="grid">
     <div><label for="na">Na⁺ (mEq/kg/d)</label><input id="na" type="number" step="0.5" value="" placeholder="0"><div class="hint">3–5 · total Na target. If phosphorus is given, Na from NaPO₄ is subtracted — use the adjusted NaCl below as the final value.</div></div>
@@ -141,35 +199,22 @@ ul.ref{margin:6px 0;padding-left:18px} ul.ref li{margin:3px 0}
   <div class="res" id="resDex"></div>
 </section>
 
-<!-- 4 IV2 -->
-<section class="card iv2">
-  <h2><span class="num">4</span>IV2 — Lipids</h2>
-  <p class="sub">IV2 = Smoflipid + Vitalipid (separate line)</p>
-  <div class="grid">
-    <div><label for="lipMode">Lipid input</label>
-      <select id="lipMode"><option value="manual">I'll enter rate &amp; mL</option><option value="calc">Calculate from g/kg/d</option></select></div>
-  </div>
-  <div class="grid" id="lipManual" style="margin-top:12px">
-    <div><label for="lipRateIn">Lipid rate (mL/h)</label><input id="lipRateIn" type="number" step="0.01" value="" placeholder="0"></div>
-    <div><label for="smofMl">Smoflipid total (mL/d)</label><input id="smofMl" type="number" step="0.01" value="" placeholder="0"></div>
-    <div><label for="vitMlIn">Vitalipid total (mL/d)</label><input id="vitMlIn" type="number" step="0.01" value="" placeholder="0"></div>
-  </div>
-  <div class="grid" id="lipCalc" style="margin-top:12px" hidden>
-    <div><label for="lip">Smoflipid 20% (g/kg/d)</label><input id="lip" type="number" step="0.5" value="" placeholder="0"><div class="hint">1–5</div></div>
-    <div><label for="vit">Vitalipid (mL/kg/d)</label><input id="vit" type="number" step="0.1" value="" placeholder="0"><div class="hint">1 mL/kg/d</div></div>
-  </div>
-  <div class="res" id="resLip"></div>
-</section>
-
 <!-- 5 RATES -->
 <section class="card">
   <h2><span class="num">5</span>Rates</h2>
   <div class="res" id="resRate"></div>
 </section>
 
-<!-- 6 TCI -->
+<!-- 6 MAP -->
 <section class="card">
-  <h2><span class="num">6</span>Total Caloric Intake (TCI)</h2>
+  <h2><span class="num">6</span>IV summary map</h2>
+  <p class="sub">What goes in each IV line, with volumes and rates (scroll sideways if needed)</p>
+  <div class="res tree" id="resMap"></div>
+</section>
+
+<!-- 7 TCI -->
+<section class="card">
+  <h2><span class="num">7</span>Total Caloric Intake (TCI)</h2>
   <p class="sub">TCI = diet + glucose × 4 + lipids × 9 + AA × 4 (kcal/kg/d)</p>
   <div class="res" id="resTci"></div>
   <div class="row noprint">
@@ -177,14 +222,16 @@ ul.ref{margin:6px 0;padding-left:18px} ul.ref li{margin:3px 0}
   </div>
 </section>
 
-<!-- 7 VITAMINS -->
+<!-- 8 VITAMINS (collapsible) -->
 <section class="card">
-  <h2><span class="num">7</span>Vitamins &amp; supplements</h2>
+<details>
+  <summary class="sumh"><span class="num">8</span>Vitamins &amp; supplements <span class="hint" style="font-weight:400">(tap to open)</span></summary>
   <p class="sub">PO vitamins start when diet reaches 60 mL/kg/d</p>
   <div class="grid">
     <div><label for="fe">Pediafer dose (mg/kg/d)</label><input id="fe" type="number" step="0.5" value="" placeholder="0"><div class="hint">2–4 (prophylaxis)</div></div>
   </div>
   <div class="res" id="resVit"></div>
+</details>
 </section>
 
 <!-- REFERENCE -->
@@ -227,7 +274,8 @@ ul.ref{margin:6px 0;padding-left:18px} ul.ref li{margin:3px 0}
 const DEF = {s_nacl:3.4, s_kcl:1, s_ca:9, s_ph:1, s_phna:1.8, s_mg:150, s_aa:10, s_lip:20, s_hep:0.5};
 const $ = id => document.getElementById(id);
 const n = id => { const v = parseFloat($(id).value); return isNaN(v) ? 0 : v; };
-const f = v => (isFinite(v) ? Number(v).toFixed(2) : "–");
+let ROUND = true, DEC = 2;
+const f = v => !isFinite(v) ? "–" : (ROUND ? Number(v).toFixed(DEC) : String(+Number(v).toFixed(6)));
 
 function loadSettings(){
   let saved = {};
@@ -246,9 +294,11 @@ function item(label, value, formula, total=false){
 function alertBox(cls, msg){ return `<div class="alert ${cls}">${msg}</div>`; }
 
 let summary = "";
-const OUT = ["resFluid","resElec","resAA","resDex","resLip","resRate","resTci","resVit"];
+const OUT = ["resFluid","resElec","resAA","resDex","resLip","resRate","resMap","resTci","resVit"];
 
 function calc(){
+  ROUND = $("rnd").value === "on"; DEC = parseInt($("dec").value, 10);
+  $("decBox").style.visibility = ROUND ? "visible" : "hidden";
   const S = {}; for (const k in DEF) S[k] = n(k) || DEF[k];
   const w = n("wt");
   const group = $("group").value;
@@ -385,7 +435,36 @@ function calc(){
       item("IV1 rate", `${f(iv1Rate)} mL/h`, `IV1 ÷ 24 = (dextrose + elec + AA + Peditrace) ÷ 24 = ${f(iv1)} ÷ 24`, true)
     + item("IV2 rate (lipids)", `${f(iv2Rate)} mL/h`, lipMode === "manual" ? "entered rate" : `IV2 ÷ 24 = ${f(iv2)} ÷ 24`, true);
 
-  // ===== 6. TCI =====
+  // ===== 6. SUMMARY MAP =====
+  const nd = (label, val, sub) => `<span class="node"><span class="nl">${label}</span><span class="nv">${val}</span>${sub ? `<span class="ns">${sub}</span>` : ""}</span>`;
+  const gn = (label, val) => `<span class="node grp"><span class="nl">${label}</span><span class="nv">${val}</span></span>`;
+  const lf = (html, kids) => `<li>${html}${kids ? `<ul>${kids}</ul>` : ""}</li>`;
+  const ions =
+      lf(nd("Na⁺", `${f(naclMl)} mL`, caph === "ph" ? `NaCl · adjusted for phos` : `NaCl · ${f(naTot)} mEq`))
+    + lf(nd("K⁺", `${f(kMl)} mL`, `KCl · ${f(n("k") * w)} mEq`))
+    + (caph === "ca" ? lf(nd("Ca²⁺", `${f(caMl)} mL`, `Ca gluconate · ${f(caIn * w)} mg`))
+                     : lf(nd("PO₄³⁻", `${f(phMl)} mL`, `NaPO₄ · ${f(phMmol)} mmol`)))
+    + lf(nd("Mg²⁺", `${f(mgMl)} mL`, `MgSO₄ · ${f(n("mg") * w)} mg`));
+  const dexKids =
+      (d10only ? "" : lf(nd(`D${hiPct}%`, `${f(x)} mL`)))
+    + lf(nd("D10%", `${f(y)} mL`))
+    + lf(nd("GIR", `${f(girAct)}`, `mg/kg/min · conc ${f(conc)}%`));
+  const iv1Kids =
+      lf(gn("Electrolytes", `${f(elec)} mL`), ions)
+    + lf(nd("Amino acids", `${f(aaMl)} mL`, `${S.s_aa}% · ${f(aaG)} g`))
+    + lf(gn("Dextrose", `${f(T)} mL`), dexKids)
+    + lf(nd("Peditrace", `${f(traceMl)} mL`))
+    + (picc ? lf(nd("Heparin", `${f(hep)} IU`, `in IV1`)) : "");
+  const iv2Kids =
+      lf(nd("Smoflipid", `${f(lipMl)} mL`, `${f(lipGkg)} g/kg/d`))
+    + lf(nd("Vitalipid", `${f(vitMl)} mL`));
+  $("resMap").innerHTML = `<ul>${lf(
+      `<span class="node root"><span class="nl">IV total</span><span class="nv">${f(iv)} mL/d</span><span class="ns" style="color:inherit;opacity:.85">TFI − (diet + meds)</span></span>`,
+      lf(`<span class="node b1"><span class="nl">IV1</span><span class="nv">${f(iv1)} mL/d</span><span class="badge">${f(iv1Rate)} mL/h</span></span>`, iv1Kids)
+    + lf(`<span class="node b2"><span class="nl">IV2 (lipids)</span><span class="nv">${f(iv2)} mL/d</span><span class="badge">${f(iv2Rate)} mL/h</span></span>`, iv2Kids)
+    )}</ul>`;
+
+  // ===== 7. TCI =====
   const kcalMl = parseFloat($("milk").value);
   const kDiet = dietKg * kcalMl;
   const gluKg = glucose / w, kGlu = gluKg * 4, kLip = lipGkg * 9, kAA = n("aa") * 4;
@@ -400,7 +479,7 @@ function calc(){
     + item("TCI", `${f(tci)} kcal/kg/d`, `${f(kDiet)} + ${f(kGlu)} + ${f(kLip)} + ${f(kAA)}`, true)
     + (tci >= target[0] ? alertBox("ok",`Meets target (${tStr} kcal/kg/d).`) : alertBox("warn",`Below target of ${tStr} kcal/kg/d by ${f(target[0]-tci)}.`));
 
-  // ===== 7. VITAMINS =====
+  // ===== 8. VITAMINS =====
   const pre = group === "preterm", feMg = n("fe") * w;
   $("resVit").innerHTML =
       (dietKg >= 60 ? alertBox("ok",`Diet ${f(dietKg)} mL/kg/d ≥ 60 — start PO vitamins.`) : alertBox("warn",`Diet ${f(dietKg)} mL/kg/d — PO vitamins start at 60 mL/kg/d.`))
